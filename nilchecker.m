@@ -1,48 +1,41 @@
 file = "nil";
 
-C = readcell(file, "TextType", "string");
+lines = readlines(file);
 
-headers = string(C(1,:));
+headerRow = 2;      % row with real column names
+dataStartRow = 3;   % row with actual data values
 
-% Usually data starts on row 2.
-% Change this to 3 if your CSV has an extra type row.
-dataStartRow = 2;
+headers = split(lines(headerRow), ",").';
+values  = split(lines(dataStartRow), ",").';
 
-nilValues = ["", "nil", "null", "none", "nan", "missing", "n/a", "na"];
+nilValues = ["", "nil", "null", "none", "nan", "na", "n/a"];
 
-for r = dataStartRow:size(C,1)
-    for c = 1:size(C,2)
+outColumn = strings(0,1);
+outValue  = strings(0,1);
 
-        val = C{r,c};
+for c = 1:numel(values)
 
-        % Convert whatever is in the cell into a string safely
-        if ismissing(val)
-            continue
-        elseif isnumeric(val)
-            if isnan(val)
-                continue
-            end
-            valStr = string(val);
-        elseif isdatetime(val) || isduration(val)
-            valStr = string(val);
-        else
-            valStr = string(val);
-        end
+    val = strtrim(values(c));
 
-        % Trim spaces and compare lowercase
-        cleanVal = lower(strtrim(valStr));
-
-        % Skip nil / empty values
-        if any(cleanVal == nilValues)
-            continue
-        end
-
-        % Skip empty headers just in case
-        header = strtrim(headers(c));
-        if header == "" || ismissing(header)
-            header = "Column_" + c;
-        end
-
-        fprintf("row %d | %s = %s\n", r, header, valStr);
+    if val == "" || any(lower(val) == nilValues)
+        continue
     end
+
+    if c <= numel(headers)
+        colName = strtrim(headers(c));
+    else
+        colName = "Column_" + c;
+    end
+
+    if colName == "" || ismissing(colName)
+        colName = "Column_" + c;
+    end
+
+    outColumn(end+1,1) = colName;
+    outValue(end+1,1)  = val;
 end
+
+result = table(outColumn, outValue, ...
+    'VariableNames', {'ColumnName', 'Value'});
+
+disp(result)
